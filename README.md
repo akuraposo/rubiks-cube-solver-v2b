@@ -30,10 +30,10 @@ network or from outside the repository at run time.
 
 | run | score | avg moves | wall (1 CPU) |
 | --- | --- | --- | --- |
-| this entry | 711,750 | 18.6 | ~34 s |
+| this entry | 693,934 | 18.9 | ~21 s |
 | house baseline (two-phase 1.0.0) | 564,967 | — | — |
 
-Two further self-generated sets (same generator, fresh seeds) score 739,645 and
+Two further self-generated sets (same generator, fresh seeds) score 733,167 and
 787,300 at the same budget, so the result is not tuned to the practice cubes.
 
 ## Run it

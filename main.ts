@@ -86,6 +86,23 @@ function applyMove(c, m) {
   const times = (m % 3) + 1;
   for (let k = 0; k < times; k++) applyBasic(c, face);
 }
+
+// Allocation-free turns, for the phase-1 replays (tens of thousands per cube): the
+// allocating version above would spend the search's time in the garbage collector.
+const TMP_CP = new Array(8), TMP_CO = new Array(8), TMP_EP = new Array(12), TMP_EO = new Array(12);
+function applyBasicInPlace(c, face) {
+  const m = BASIC[face];
+  const cp = c.cp, co = c.co, ep = c.ep, eo = c.eo;
+  for (let to = 0; to < 8; to++) { const from = m.cp[to]; TMP_CP[to] = cp[from]; TMP_CO[to] = (co[from] + m.co[to]) % 3; }
+  for (let to = 0; to < 8; to++) { cp[to] = TMP_CP[to]; co[to] = TMP_CO[to]; }
+  for (let to = 0; to < 12; to++) { const from = m.ep[to]; TMP_EP[to] = ep[from]; TMP_EO[to] = (eo[from] + m.eo[to]) % 2; }
+  for (let to = 0; to < 12; to++) { ep[to] = TMP_EP[to]; eo[to] = TMP_EO[to]; }
+}
+function applyMoveInPlace(c, m) {
+  const face = (m / 3) | 0;
+  const times = (m % 3) + 1;
+  for (let k = 0; k < times; k++) applyBasicInPlace(c, face);
+}
 function applyMoves(c, moves) { for (const m of moves) applyMove(c, m); }
 
 function isSolved(c) {
@@ -506,7 +523,7 @@ function solveCube(cube, nodeBudget, capLen = MAX_LEN + 1) {
 
   function startPhase2(d1) {
     copyCube(scratch, cube);
-    for (let i = 0; i < d1; i++) applyMove(scratch, path[i]);
+    for (let i = 0; i < d1; i++) applyMoveInPlace(scratch, path[i]);
     const urt = urtoDFGet(scratch);
     const urf = urftoDLFGet(scratch);
     const frtobr = frtoBRGet(scratch);
@@ -601,10 +618,11 @@ const INPUT_DIR = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Nodes per cube. Tuned so ten cubes fit the 60 s wall on one CPU with margin (about
-// 34 s measured on three sets); the table build (~2.5 s) is shared across the set.
-// Fixed: the search is bounded by nodes, never by the clock or the environment, so two
-// runs on one set are byte-identical.
-const NODES_PER_CUBE = 50_000_000;
+// 21-23 s measured on three sets at this budget; larger budgets hit a superlinear
+// cliff on hard sets and risk the wall); the table build (~2.5 s) is shared across
+// the set. Fixed: the search is bounded by nodes, never by the clock or the
+// environment, so two runs on one set are byte-identical.
+const NODES_PER_CUBE = 30_000_000;
 
 function main() {
   initTables();
